@@ -23,10 +23,23 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Read the keys and settings from the .env file that sits next to this file.
-load_dotenv(Path(__file__).with_name(".env"))
 
-DEFAULT_PROVIDER = "gemini"
+def _app_dir() -> Path:
+    """Where to look for .env: next to the .exe once packaged, else here."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).parent
+    return Path(__file__).parent
+
+
+APP_DIR = _app_dir()
+ENV_PATH = APP_DIR / ".env"
+ENV_FOUND = ENV_PATH.exists()
+
+# Read the keys and settings from the .env file next to this file (or next
+# to the .exe, once the app is packaged).
+load_dotenv(ENV_PATH)
+
+DEFAULT_PROVIDER = "groq"
 DEFAULT_GEMINI_PRIMARY = "gemini-3.7-flash"
 DEFAULT_GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"]
 DEFAULT_GROQ_MODEL = "llama-3.1-8b-instant"
@@ -201,6 +214,11 @@ MSG_NOTHING_TO_CHECK = (
     "Please paste the link, email or message you want me to check."
 )
 MSG_OTHER = "Sorry, something went wrong on my side. Please try again."
+MSG_NO_ENV_FILE = (
+    "I can't find a .env file in the app's folder, so I have no AI to talk "
+    "to. Copy .env.example (next to the app), rename the copy to .env, add "
+    "your API key, and restart the app."
+)
 
 
 class FriendlyError(Exception):
@@ -673,6 +691,8 @@ def get_reply(message: str) -> str:
 
     Safe to call from a background thread. Never raises.
     """
+    if not ENV_FOUND:
+        return MSG_NO_ENV_FILE
     return _reply_text(message)
 
 
@@ -689,6 +709,9 @@ def check_safety(text: str) -> str:
     text = (text or "").strip()
     if not text:
         return MSG_NOTHING_TO_CHECK
+
+    if not ENV_FOUND:
+        return MSG_NO_ENV_FILE
 
     if len(text) > MAX_SAFETY_CHARS:
         # Print only the length: what the user pasted stays out of the terminal.
@@ -715,6 +738,9 @@ def explain_pc_check(report: str):
     shows a plain summary of the numbers instead. Safe to call from a
     background thread. Never raises.
     """
+    if not ENV_FOUND:
+        return None  # the UI falls back to the plain number summary
+
     try:
         text, _ = _ask_everyone(PC_CHECK_PROMPT.format(report=report))
     except Exception as error:  # noqa: BLE001 - the app must never crash
