@@ -1,0 +1,28 @@
+
+----- Desktop Guide starting -----
+[assistant] AI order: groq, gemini
+[assistant] gemini models: gemini-3.7-flash, gemini-3.5-flash-lite, gemini-2.5-flash
+[assistant] groq model: openai/gpt-oss-20b
+
+----- Desktop Guide starting -----
+[assistant] AI order: groq, gemini
+[assistant] gemini models: gemini-3.7-flash, gemini-3.5-flash-lite, gemini-2.5-flash
+[assistant] groq model: openai/gpt-oss-20b
+[assistant] FAILED groq/openai/gpt-oss-20b try 1/4: BadRequestError | status code: 400 | message: Error code: 400 - {'error': {'message': 'Tool choice is none, but model called a tool', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_generation': '{"name": "assistant<|channel|>final", "arguments": Close any programs you’re not using right now.  \nTell me when you\'re done.}'}}
+[assistant] groq failed: BadRequestError | status code: 400 | message: Error code: 400 - {'error': {'message': 'Tool choice is none, but model called a tool', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_generation': '{"name": "assistant<|channel|>final", "arguments": Close any programs you’re not using right now.  \nTell me when you\'re done.}'}}
+[assistant] switching to gemini
+[assistant] FAILED gemini/gemini-3.7-flash try 1/4: FriendlyError | message: I can't talk to the AI yet because GEMINI_API_KEY is missing. Please add it to the .env file (see .env.example), then restart the app.
+[assistant] gemini failed: FriendlyError | message: I can't talk to the AI yet because GEMINI_API_KEY is missing. Please add it to the .env file (see .env.example), then restart the app.
+[assistant] every AI failed
+[assistant] FAILED groq/openai/gpt-oss-20b try 1/4: BadRequestError | status code: 400 | message: Error code: 400 - {'error': {'message': 'Tool choice is none, but model called a tool', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_generation': '{"name": "assistant<|channel|>final", "arguments": Open the Task Manager by pressing Ctrl\u202f+\u202fShift\u202f+\u202fEsc.  \nTell me when you\'re done.}'}}
+[assistant] groq failed: BadRequestError | status code: 400 | message: Error code: 400 - {'error': {'message': 'Tool choice is none, but model called a tool', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_generation': '{"name": "assistant<|channel|>final", "arguments": Open the Task Manager by pressing Ctrl\u202f+\u202fShift\u202f+\u202fEsc.  \nTell me when you\'re done.}'}}
+[assistant] switching to gemini
+[assistant] FAILED gemini/gemini-3.7-flash try 1/4: FriendlyError | message: I can't talk to the AI yet because GEMINI_API_KEY is missing. Please add it to the .env file (see .env.example), then restart the app.
+[assistant] gemini failed: FriendlyError | message: I can't talk to the AI yet because GEMINI_API_KEY is missing. Please add it to the .env file (see .env.example), then restart the app.
+[assistant] every AI failed
+[assistant] FAILED groq/openai/gpt-oss-20b try 1/4: BadRequestError | status code: 400 | message: Error code: 400 - {'error': {'message': 'Tool choice is none, but model called a tool', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_generation': '{"name": "assistant<|channel|>final", "arguments": Close any programs you’re not using right now.  \nTell me when you’re done.}'}}
+[assistant] groq failed: BadRequestError | status code: 400 | message: Error code: 400 - {'error': {'message': 'Tool choice is none, but model called a tool', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_generation': '{"name": "assistant<|channel|>final", "arguments": Close any programs you’re not using right now.  \nTell me when you’re done.}'}}
+[assistant] switching to gemini
+[assistant] FAILED gemini/gemini-3.7-flash try 1/4: FriendlyError | message: I can't talk to the AI yet because GEMINI_API_KEY is missing. Please add it to the .env file (see .env.example), then restart the app.
+[assistant] gemini failed: FriendlyError | message: I can't talk to the AI yet because GEMINI_API_KEY is missing. Please add it to the .env file (see .env.example), then restart the app.
+[assistant] every AI failed

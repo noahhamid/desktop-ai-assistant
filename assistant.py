@@ -92,6 +92,15 @@ How to answer:
 - Write plain text only. Never use asterisks, underscores, backticks or #
   symbols, and do not use bullet points, bold, italics, headings or any other
   Markdown. To name a button or icon, use plain quotes like "Start".
+- You can point at one real thing on the person's taskbar for them. If doing
+  so would genuinely help (for example, you just told them to click the
+  Wi-Fi icon), end your reply with a tag naming exactly one of these:
+  start, search, wifi, volume, battery, clock, notifications,
+  show_hidden_icons (the "^" arrow that reveals more icons). Write it as the
+  very last thing in your reply, on its own, like this: [SHOW: wifi]
+  Use it only when one of these exact words is the thing you just pointed
+  to, never for anything else on the screen, and at most once per reply.
+  Do not mention this tag to the person or explain that you added it.
 """
 
 # Sent to the AI (but never shown in the chat) when "Check my PC" is pressed.
@@ -114,6 +123,7 @@ on its own is usually not a real problem.
 - The internet test is simple. If it says it could not connect, mention that \
 the test can be wrong, and make the internet your one thing to do first.
 - Use at most about six short sentences in total.
+- Do not add a [SHOW: ...] tag in this reply.
 """
 
 # Sent to the AI when "Is this safe?" is pressed. {text} is replaced by the
@@ -157,8 +167,9 @@ unexpected.
 
 Keep it short, about six short sentences in total. Do not write a title, do \
 not repeat the message back to me, and do not end with "Did that work?" or \
-"Tell me when you're done." This special format is only for this one answer. \
-If I ask a follow-up question later, answer it normally and briefly.
+"Tell me when you're done." Do not add a [SHOW: ...] tag in this reply. This \
+special format is only for this one answer. If I ask a follow-up question \
+later, answer it normally and briefly.
 
 -----
 {text}
@@ -249,6 +260,33 @@ def _strip_markdown(text: str) -> str:
     text = text.replace("**", "").replace("__", "").replace("`", "")
     text = _ITALIC.sub(r"\1", text)
     return text.strip()
+
+
+# The "Show me" feature: the AI can end a reply with a hidden tag naming one
+# of these on-screen targets, and the UI turns it into a highlight. The tag
+# is never shown in the chat; see _extract_show_tag() below.
+SHOW_TARGETS = (
+    "start", "search", "wifi", "volume", "battery",
+    "clock", "notifications", "show_hidden_icons",
+)
+_SHOW_TAG = re.compile(
+    r"\[SHOW:\s*(" + "|".join(SHOW_TARGETS) + r")\s*\]\s*$", re.IGNORECASE
+)
+
+
+def _extract_show_tag(text: str):
+    """Split a raw AI reply into (visible text, target name or None).
+
+    The tag is only recognised at the very end of the reply, so it can
+    never be confused with the AI simply mentioning one of these words
+    somewhere in a sentence.
+    """
+    stripped = text.strip()
+    match = _SHOW_TAG.search(stripped)
+    if not match:
+        return text, None
+    target = match.group(1).lower()
+    return stripped[: match.start()].rstrip(), target
 
 
 # ---------- reading the settings ----------
@@ -624,12 +662,15 @@ def _ask_provider(name: str, history: list, message: str) -> str:
 
 
 def _ask_everyone(message: str):
-    """Ask the main AI, then the backup AI if it fails. Returns (text, error).
+    """Ask the main AI, then the backup AI if it fails. Returns
+    (text, show_target, error).
 
-    text is the reply, cleaned of Markdown symbols ("" if the AI sent
-    nothing), or None when every AI failed. In that case error is the main
-    AI's problem, the one worth explaining to the user. A good answer is added
-    to the conversation memory.
+    text is the reply, cleaned of Markdown symbols and of the hidden
+    "Show me" tag ("" if the AI sent nothing), or None when every AI failed.
+    show_target is the target name from that tag (see SHOW_TARGETS), or
+    None. In that case error is the main AI's problem, the one worth
+    explaining to the user. A good answer is added to the conversation
+    memory, without the tag.
     """
     with _lock:  # one question at a time keeps the history in order
         text = None
@@ -654,45 +695,50 @@ def _ask_everyone(message: str):
 
         if text is None:  # every AI failed
             print("[assistant] every AI failed", file=sys.stderr)
-            return None, first_error
+            return None, None, first_error
 
-        # Clean the reply here, before it is saved or shown. The memory then
-        # holds the clean text too, which helps the AI stay in plain text.
+        # Pull out the hidden tag first, then clean what's left of any
+        # Markdown. The memory keeps this same clean, tag-free text, which
+        # helps the AI stay in plain text and not repeat old tags.
+        text, show_target = _extract_show_tag(text)
         text = _strip_markdown(text)
         if not text:
-            return "", None
+            return "", None, None
 
         # Only now, after a good answer, do we add this turn to the memory.
         _history.append({"role": "user", "content": message})
         _history.append({"role": "assistant", "content": text})
-        return text, None
+        return text, show_target, None
 
 
-def _reply_text(message: str) -> str:
-    """Ask the AIs and return the reply text, or a friendly error message.
+def _reply_text(message: str):
+    """Ask the AIs and return (reply text, show_target), or a friendly
+    error message with show_target set to None.
 
     Shared by get_reply() and check_safety(). Never raises.
     """
     try:
-        text, error = _ask_everyone(message)
+        text, show_target, error = _ask_everyone(message)
         if text is None:  # every AI failed
-            return _friendly_error(error)
-        return text or MSG_EMPTY
+            return _friendly_error(error), None
+        return (text or MSG_EMPTY), show_target
     except Exception as error:  # noqa: BLE001 - the app must never crash
         print(f"[assistant] stopping: {_describe_error(error)}", file=sys.stderr)
-        return _friendly_error(error)
+        return _friendly_error(error), None
 
 
 # ---------- the functions the UI calls ----------
 
 
-def get_reply(message: str) -> str:
-    """Take the user's message and return the assistant's reply text.
+def get_reply(message: str):
+    """Take the user's message and return (reply text, show_target).
 
-    Safe to call from a background thread. Never raises.
+    show_target names one of SHOW_TARGETS when the AI pointed at something
+    on the taskbar, or is None otherwise. Safe to call from a background
+    thread. Never raises.
     """
     if not ENV_FOUND:
-        return MSG_NO_ENV_FILE
+        return MSG_NO_ENV_FILE, None
     return _reply_text(message)
 
 
@@ -725,7 +771,8 @@ def check_safety(text: str) -> str:
             + "\n[The rest of the message was cut off because it was very long.]"
         )
 
-    return _reply_text(SAFETY_PROMPT.format(text=text))
+        reply_text, _show_target = _reply_text(SAFETY_PROMPT.format(text=text))
+    return reply_text
 
 
 def explain_pc_check(report: str):
@@ -742,7 +789,7 @@ def explain_pc_check(report: str):
         return None  # the UI falls back to the plain number summary
 
     try:
-        text, _ = _ask_everyone(PC_CHECK_PROMPT.format(report=report))
+        text, _show_target, _ = _ask_everyone(PC_CHECK_PROMPT.format(report=report))
     except Exception as error:  # noqa: BLE001 - the app must never crash
         print(f"[assistant] stopping: {_describe_error(error)}", file=sys.stderr)
         return None

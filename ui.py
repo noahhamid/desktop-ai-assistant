@@ -6,6 +6,8 @@ import threading
 
 import customtkinter as ctk
 
+import overlay
+import screen_locator
 from assistant import check_safety, explain_pc_check, get_reply, reset_history
 from pc_check import PCCheckError, plain_summary, read_pc_info, report_for_ai
 
@@ -81,6 +83,10 @@ class DesktopGuideApp(ctk.CTk):
         self.safety_popup = None        # the "Is this safe?" window, when it is open
         self.safety_textbox = None      # the box inside that window
         self.safety_hint = None         # the small message under the box
+        self.locate_queue = queue.Queue()  # the background thread drops highlight positions here
+        self.current_overlay = None     # the on-screen highlight, if one is showing
+        self.last_show_target = None    # the target to re-show with the Show me button
+        self._show_lookup_busy = False  # True while a highlight position is being looked up
 
         self._build_widgets()
         self.add_message(WELCOME_MESSAGE, sender="assistant")
@@ -99,7 +105,7 @@ class DesktopGuideApp(ctk.CTk):
         self.message_font = ctk.CTkFont(size=15)
         self.message_title_font = ctk.CTkFont(size=15, weight="bold")
 
-        # -- title row: name on the left, three buttons on the right --
+        # -- title row: name on the left, buttons on the right --
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.grid(row=0, column=0, sticky="ew", padx=16, pady=(14, 6))
         header.grid_columnconfigure(0, weight=1)
@@ -145,6 +151,18 @@ class DesktopGuideApp(ctk.CTk):
             command=self.on_check_pc,
         )
         self.check_button.pack(side="left", padx=(0, 8))
+
+        self.show_button = ctk.CTkButton(
+            header_buttons,
+            text="Show me",
+            width=100,
+            height=36,
+            corner_radius=12,
+            font=small_font,
+            state="disabled",  # turns on once the assistant points at something
+            command=self.on_show_me,
+        )
+        self.show_button.pack(side="left", padx=(0, 8))
 
         self.new_chat_button = ctk.CTkButton(
             header_buttons,
@@ -292,15 +310,15 @@ class DesktopGuideApp(ctk.CTk):
     def _worker(self, message: str):
         """Runs in the background thread. Never touches the window directly."""
         try:
-            reply = get_reply(message)
+            reply, show_target = get_reply(message)
         except Exception:  # get_reply shouldn't raise, but just in case
-            reply = "Sorry, something went wrong. Please try again."
-        self.reply_queue.put(reply)
+            reply, show_target = "Sorry, something went wrong. Please try again.", None
+        self.reply_queue.put((reply, show_target))
 
     def _check_for_reply(self):
         """Runs on the main thread. Looks for a finished reply every 0.1 s."""
         try:
-            reply = self.reply_queue.get_nowait()
+            reply, show_target = self.reply_queue.get_nowait()
         except queue.Empty:
             self.after(POLL_MS, self._check_for_reply)
             return
@@ -310,6 +328,9 @@ class DesktopGuideApp(ctk.CTk):
         self.thinking_label = None
         self._set_busy(False)
         self._scroll_to_bottom()
+
+        if show_target:
+            self._show_highlight(show_target)
 
     def _set_busy(self, busy: bool):
         """Turn every button off while waiting, and back on afterwards."""
@@ -323,6 +344,72 @@ class DesktopGuideApp(ctk.CTk):
             button.configure(state=state)
         if not busy:
             self.entry.focus()
+            # The Show me button stays disabled until there is a target to
+            # show, and disabled again while a lookup is already running.
+            if self.last_show_target and not self._show_lookup_busy:
+                self.show_button.configure(state="normal")
+        else:
+            self.show_button.configure(state="disabled")
+
+    # ---------- the "Show me" highlight ----------
+
+    def on_show_me(self):
+        """The Show me button: re-show the highlight from the last reply."""
+        if self.last_show_target:
+            self._show_highlight(self.last_show_target)
+
+    def _show_highlight(self, target: str):
+        """Look up where `target` is and draw a highlight there.
+
+        Read only, and runs in a background thread (an on-screen lookup can
+        take a moment) so the window stays responsive. If no good position
+        can be found, nothing is drawn and nothing is said: the chat reply
+        already stands on its own.
+        """
+        if self._show_lookup_busy:
+            return
+        self._show_lookup_busy = True
+        self.last_show_target = target
+        self.show_button.configure(state="disabled")
+        threading.Thread(target=self._locate_worker, args=(target,), daemon=True).start()
+        self.after(POLL_MS, self._check_for_point)
+
+    def _locate_worker(self, target: str):
+        """Runs in the background thread. Never touches the window directly."""
+        try:
+            point = screen_locator.locate(target)
+        except Exception as error:  # noqa: BLE001 - this must never crash the app
+            print(f"[ui] couldn't look up '{target}': {type(error).__name__}: {error}",
+                  file=sys.stderr)
+            point = None
+        self.locate_queue.put(point)
+
+    def _check_for_point(self):
+        """Runs on the main thread. Looks for a finished lookup every 0.1 s."""
+        try:
+            point = self.locate_queue.get_nowait()
+        except queue.Empty:
+            self.after(POLL_MS, self._check_for_point)
+            return
+
+        self._show_lookup_busy = False
+        if not self.is_busy:
+            self.show_button.configure(state="normal")
+        if point is not None:
+            self._display_overlay(point["x"], point["y"])
+
+    def _display_overlay(self, x: int, y: int):
+        if self.current_overlay is not None:
+            self.current_overlay.close()
+        self.current_overlay = overlay.ShowMeOverlay(self, x, y)
+
+    def _clear_highlight(self):
+        """Used by New chat: remove any highlight and forget the target."""
+        if self.current_overlay is not None:
+            self.current_overlay.close()
+            self.current_overlay = None
+        self.last_show_target = None
+        self.show_button.configure(state="disabled")
 
     # ---------- checking the PC ----------
 
@@ -356,7 +443,7 @@ class DesktopGuideApp(ctk.CTk):
             print(f"[ui] PC check failed: {type(error).__name__}: {error}",
                   file=sys.stderr)
             reply = "Sorry, I couldn't check your PC just now. Please try again."
-        self.reply_queue.put(reply)
+        self.reply_queue.put((reply, None))
 
     # ---------- checking if something is safe ----------
 
@@ -529,7 +616,7 @@ class DesktopGuideApp(ctk.CTk):
             reply = check_safety(text)
         except Exception:  # check_safety shouldn't raise, but just in case
             reply = "Sorry, something went wrong. Please try again."
-        self.reply_queue.put(reply)
+        self.reply_queue.put((reply, None))
 
     # ---------- starting over ----------
 
@@ -542,5 +629,6 @@ class DesktopGuideApp(ctk.CTk):
             widget.destroy()
 
         reset_history()
+        self._clear_highlight()
         self.add_message(WELCOME_MESSAGE, sender="assistant")
         self.entry.focus()
