@@ -8,3 +8,69 @@
 [assistant] AI order: groq, gemini
 [assistant] gemini models: gemini-3.7-flash, gemini-3.5-flash-lite, gemini-2.5-flash
 [assistant] groq model: openai/gpt-oss-20b
+
+----- Desktop Guide starting -----
+[assistant] AI order: groq, gemini
+[assistant] gemini models: gemini-3.7-flash, gemini-3.5-flash-lite, gemini-2.5-flash
+[assistant] groq model: openai/gpt-oss-20b
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+
+----- Desktop Guide starting -----
+[assistant] AI order: groq, gemini
+[assistant] gemini models: gemini-3.7-flash, gemini-3.5-flash-lite, gemini-2.5-flash
+[assistant] groq model: openai/gpt-oss-20b
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+[screen_locator] gave up on 'wifi': ModuleNotFoundError: No module named 'uiautomation'
+Traceback (most recent call last):
+  File "C:\dev\desktop AI\main.py", line 25, in <module>
+    app.mainloop()
+    ~~~~~~~~~~~~^^
+  File "C:\dev\desktop AI\.venv\Lib\site-packages\customtkinter\windows\ctk_tk.py", line 170, in mainloop
+    super().mainloop(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\noahh\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py", line 1613, in mainloop
+    self.tk.mainloop(n)
+    ~~~~~~~~~~~~~~~~^^^
+KeyboardInterrupt
+
+----- Desktop Guide starting -----
+[assistant] AI order: groq, gemini
+[assistant] gemini models: gemini-3.7-flash, gemini-3.5-flash-lite, gemini-2.5-flash
+[assistant] groq model: openai/gpt-oss-20b
+[ui] AI tag requested target 'wifi'
+[screen_locator] looking for 'wifi'...
+[screen_locator] taskbar window handle: 131130
+[screen_locator] no exact element for 'wifi', estimating...
+[screen_locator] estimated 'wifi' at (1770, 1061)
+[ui] 'wifi' located via estimate at (1770, 1061)
+[ui] no [SHOW: ...] tag in the reply
+[ui] keyword fallback found no match either
+[ui] AI tag requested target 'battery'
+[screen_locator] looking for 'battery'...
+[screen_locator] taskbar window handle: 131130
+[screen_locator] no exact element for 'battery', estimating...
+[screen_locator] estimated 'battery' at (1835, 1061)
+[ui] 'battery' located via estimate at (1835, 1061)

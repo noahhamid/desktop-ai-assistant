@@ -64,6 +64,39 @@ OUTLINE_HOVER = ("#dcdcdc", "#3a3a3a")
 
 BUBBLE_WRAP = 460  # how wide (in pixels) a message can get before it wraps
 
+# A backup for "Show me": if the AI doesn't add a [SHOW: ...] tag, but the
+# person's own message has one of these "point at something" words together
+# with a target word, highlight that target anyway.
+_SHOW_ASK_WORDS = ("where", "show me", "point", "find", "highlight")
+_SHOW_KEYWORD_TARGETS = {
+    "start": "start",
+    "search": "search",
+    "wifi": "wifi",
+    "wi-fi": "wifi",
+    "network": "wifi",
+    "volume": "volume",
+    "sound": "volume",
+    "battery": "battery",
+    "clock": "clock",
+    "time": "clock",
+    "notifications": "notifications",
+}
+
+
+def _keyword_fallback_target(message: str):
+    """A simple backup for when the AI doesn't add a [SHOW: ...] tag.
+
+    If the message has one of a few "point at something" words together
+    with a target word, return that target name; otherwise None.
+    """
+    lowered = message.lower()
+    if not any(word in lowered for word in _SHOW_ASK_WORDS):
+        return None
+    for word, target in _SHOW_KEYWORD_TARGETS.items():
+        if word in lowered:
+            return target
+    return None
+
 
 class DesktopGuideApp(ctk.CTk):
     def __init__(self):
@@ -313,6 +346,19 @@ class DesktopGuideApp(ctk.CTk):
             reply, show_target = get_reply(message)
         except Exception:  # get_reply shouldn't raise, but just in case
             reply, show_target = "Sorry, something went wrong. Please try again.", None
+
+        if show_target:
+            print(f"[ui] AI tag requested target '{show_target}'", file=sys.stderr)
+        else:
+            print("[ui] no [SHOW: ...] tag in the reply", file=sys.stderr)
+            fallback_target = _keyword_fallback_target(message)
+            if fallback_target:
+                print(f"[ui] keyword fallback matched target '{fallback_target}'",
+                      file=sys.stderr)
+                show_target = fallback_target
+            else:
+                print("[ui] keyword fallback found no match either", file=sys.stderr)
+
         self.reply_queue.put((reply, show_target))
 
     def _check_for_reply(self):
@@ -357,6 +403,11 @@ class DesktopGuideApp(ctk.CTk):
         """The Show me button: re-show the highlight from the last reply."""
         if self.last_show_target:
             self._show_highlight(self.last_show_target)
+        else:
+            self.add_message(
+                "Ask me where something is first, like the Wi-Fi icon.",
+                sender="assistant",
+            )
 
     def _show_highlight(self, target: str):
         """Look up where `target` is and draw a highlight there.
@@ -377,11 +428,18 @@ class DesktopGuideApp(ctk.CTk):
     def _locate_worker(self, target: str):
         """Runs in the background thread. Never touches the window directly."""
         try:
-            point = screen_locator.locate(target)
+            result = screen_locator.locate_debug(target)
         except Exception as error:  # noqa: BLE001 - this must never crash the app
             print(f"[ui] couldn't look up '{target}': {type(error).__name__}: {error}",
                   file=sys.stderr)
-            point = None
+            result = {"point": None, "method": None, "error": str(error)}
+
+        point = result["point"]
+        if point is not None:
+            print(f"[ui] '{target}' located via {result['method']} at "
+                  f"({point['x']}, {point['y']})", file=sys.stderr)
+        else:
+            print(f"[ui] '{target}' not located: {result['error']}", file=sys.stderr)
         self.locate_queue.put(point)
 
     def _check_for_point(self):

@@ -92,15 +92,17 @@ How to answer:
 - Write plain text only. Never use asterisks, underscores, backticks or #
   symbols, and do not use bullet points, bold, italics, headings or any other
   Markdown. To name a button or icon, use plain quotes like "Start".
-- You can point at one real thing on the person's taskbar for them. If doing
-  so would genuinely help (for example, you just told them to click the
-  Wi-Fi icon), end your reply with a tag naming exactly one of these:
-  start, search, wifi, volume, battery, clock, notifications,
-  show_hidden_icons (the "^" arrow that reveals more icons). Write it as the
-  very last thing in your reply, on its own, like this: [SHOW: wifi]
+- You can point at one real thing on the person's taskbar for them. End your
+  reply with a tag naming exactly one of these: start, search, wifi, volume,
+  battery, clock, notifications, show_hidden_icons (the "^" arrow that
+  reveals more icons). Write it as the very last thing in your reply, on its
+  own, like this: [SHOW: wifi]
   Use it only when one of these exact words is the thing you just pointed
   to, never for anything else on the screen, and at most once per reply.
-  Do not mention this tag to the person or explain that you added it.
+  ALWAYS add this tag whenever the person asks where something is, asks you
+  to show, point at, or highlight something, or whenever you yourself tell
+  them to click one of these exact things. Do not mention this tag to the
+  person or explain that you added it.
 """
 
 # Sent to the AI (but never shown in the chat) when "Check my PC" is pressed.

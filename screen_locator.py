@@ -8,9 +8,14 @@ locate(target) returns {"x": int, "y": int} in physical screen pixels (the
 caller must have already turned on DPI awareness - see main.py), or None if
 no good position could be found. The caller treats None as "say nothing":
 no overlay, no error message.
+
+locate_debug(target) does the same lookup but returns full detail (point,
+method, error, traceback), for test_show.py and for the app's own logging.
 """
 
+import ctypes
 import sys
+import traceback
 
 TARGETS = (
     "start", "search", "wifi", "volume", "battery",
@@ -71,33 +76,103 @@ _ESTIMATE_FROM_RIGHT = {
 }
 
 
+def _find_taskbar_hwnd():
+    """The taskbar's window handle, found via a direct Win32 API call.
+
+    This is more reliable than walking the UI Automation tree down from the
+    desktop root, since the right search depth for that walk isn't always
+    the same across Windows versions and setups. FindWindowW only reads
+    window information; it does not click, focus, or change anything.
+    """
+    hwnd = ctypes.windll.user32.FindWindowW("Shell_TrayWnd", None)
+    return hwnd if hwnd else None
+
+
 def locate(target: str):
     """Best-effort screen position for `target`. Never raises."""
+    return locate_debug(target)["point"]
+
+
+def locate_debug(target: str) -> dict:
+    """Same lookup as locate(), but with full detail for debugging.
+
+    Returns a dict:
+      point:      {"x": int, "y": int} or None
+      method:     "element" (the real control was found), "estimate" (a
+                  guess from the taskbar's size and side), or None
+      error:      a short description of the problem, or None
+      traceback:  the full traceback text, or None
+
+    Never raises - any problem is captured in error/traceback instead, and
+    every step along the way is printed, not just failures.
+    """
+    result = {"point": None, "method": None, "error": None, "traceback": None}
+
     if target not in TARGETS:
-        return None
-    try:
-        return _locate(target)
-    except Exception as error:  # noqa: BLE001 - this feature must never crash the app
-        print(f"[screen_locator] gave up on '{target}': {type(error).__name__}: {error}",
-              file=sys.stderr)
-        return None
+        result["error"] = f"'{target}' is not a known target: {', '.join(TARGETS)}"
+        print(f"[screen_locator] {result['error']}", file=sys.stderr)
+        return result
 
-
-def _locate(target: str):
     if sys.platform != "win32":
-        return None
+        result["error"] = "this feature only works on Windows"
+        print(f"[screen_locator] {result['error']}", file=sys.stderr)
+        return result
 
-    import uiautomation as auto
+    try:
+        import uiautomation as auto
+    except Exception as error:  # noqa: BLE001
+        result["error"] = f"couldn't import uiautomation: {error}"
+        result["traceback"] = traceback.format_exc()
+        print(f"[screen_locator] {result['error']}", file=sys.stderr)
+        return result
 
-    taskbar = auto.WindowControl(searchDepth=1, ClassName="Shell_TrayWnd")
-    if not taskbar.Exists(maxSearchSeconds=2):
-        return None
+    try:
+        print(f"[screen_locator] looking for '{target}'...", file=sys.stderr)
 
-    point = _find_element(taskbar, target)
-    if point is not None:
-        return point
+        hwnd = _find_taskbar_hwnd()
+        if not hwnd:
+            result["error"] = (
+                "couldn't find the taskbar window (Shell_TrayWnd) - "
+                "is Explorer running normally?"
+            )
+            print(f"[screen_locator] {result['error']}", file=sys.stderr)
+            return result
+        print(f"[screen_locator] taskbar window handle: {hwnd}", file=sys.stderr)
 
-    return _estimate(taskbar, target)
+        taskbar = auto.ControlFromHandle(hwnd)
+        if taskbar is None:
+            result["error"] = (
+                "found the taskbar window, but UI Automation couldn't read it - "
+                "try running this from a normal (non-administrator) terminal"
+            )
+            print(f"[screen_locator] {result['error']}", file=sys.stderr)
+            return result
+
+        point = _find_element(taskbar, target)
+        if point is not None:
+            print(f"[screen_locator] found '{target}' as a real element at "
+                  f"({point['x']}, {point['y']})", file=sys.stderr)
+            result["point"] = point
+            result["method"] = "element"
+            return result
+
+        print(f"[screen_locator] no exact element for '{target}', estimating...",
+              file=sys.stderr)
+        point = _estimate(taskbar, target)
+        if point is not None:
+            print(f"[screen_locator] estimated '{target}' at "
+                  f"({point['x']}, {point['y']})", file=sys.stderr)
+            result["point"] = point
+            result["method"] = "estimate"
+        else:
+            result["error"] = "no exact element and no safe estimate (unusual taskbar layout)"
+            print(f"[screen_locator] {result['error']}", file=sys.stderr)
+        return result
+    except Exception as error:  # noqa: BLE001 - this feature must never crash the app
+        result["error"] = f"{type(error).__name__}: {error}"
+        result["traceback"] = traceback.format_exc()
+        print(f"[screen_locator] gave up on '{target}': {result['error']}", file=sys.stderr)
+        return result
 
 
 def _find_element(taskbar, target):
