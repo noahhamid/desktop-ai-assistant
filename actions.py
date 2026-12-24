@@ -21,7 +21,9 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import uuid
+import webbrowser
 from pathlib import Path
 
 # ---------- logging ----------
@@ -47,7 +49,8 @@ SETTINGS_PAGES = {
     "network": "ms-settings:network-status",
 }
 ALLOWED_ACTIONS = ("find_file", "open_file", "network_diagnose",
-                   "network_fix", "open_settings")
+                   "network_fix", "open_settings", "open_app", "open_website",
+                   "youtube_search", "google_search", "list_wifi")
 
 _TAG_AT_END = re.compile(r"\[ACTION:\s*(\w+)\s*(?:\|\s*([^\n]*?))?\s*\]\s*$", re.IGNORECASE)
 _ANY_TAG = re.compile(r"\[ACTION:[^\n]*\]", re.IGNORECASE)
@@ -80,6 +83,11 @@ _INTENT = {
     "network_diagnose": r"internet|wi-?fi|network|online|connect|dns|check|diagnos",
     "network_fix": r"fix|repair|flush|renew|restart|reset|yes|ok|okay|sure|do it|go ahead",
     "open_settings": r"wi-?fi|network|proxy|forget|connect|settings|yes|ok|okay|open",
+    "open_app": r"open|launch|start|run",
+    "open_website": r"open|go to|visit|take me",
+    "youtube_search": r"youtube",
+    "google_search": r"google|search|look up",
+    "list_wifi": r"wi-?fi|networks?",
 }
 MAX_ACTION_MESSAGE = 200  # longer messages look pasted, so they can't trigger actions
 
@@ -192,11 +200,11 @@ def find_files(query: str):
                         results.append(path)
                         _found_paths.add(path)
                     if len(results) >= MAX_RESULTS:
-                        log.info("find_file %r: %d results (cap)", query, len(results))
+                        log.info("find_file: %d results (cap)", len(results))
                         return results, False
         if timed_out:
             break
-    log.info("find_file %r: %d results, timed_out=%s", query, len(results), timed_out)
+    log.info("find_file: %d results, timed_out=%s", len(results), timed_out)
     return results, timed_out
 
 
@@ -262,6 +270,150 @@ def show_in_folder(path: str) -> str:
     except Exception as error:  # noqa: BLE001
         log.error("show in folder failed %r: %s", path, error)
         return "I couldn't open the folder."
+
+
+# ---------- opening apps (fixed list only) ----------
+
+# name: (title, start menu protocol, program name, places it is usually installed)
+_PROGRAMS = "%ProgramFiles%", "%ProgramFiles(x86)%", "%LOCALAPPDATA%"
+APPS = {
+    "chrome": ("Google Chrome", None, "chrome.exe",
+               [p + r"\Google\Chrome\Application\chrome.exe" for p in _PROGRAMS]),
+    "edge": ("Microsoft Edge", None, "msedge.exe",
+             [p + r"\Microsoft\Edge\Application\msedge.exe" for p in _PROGRAMS]),
+    "firefox": ("Firefox", None, "firefox.exe",
+                [p + r"\Mozilla Firefox\firefox.exe" for p in _PROGRAMS]),
+    "excel": ("Excel", None, "excel.exe", []),
+    "word": ("Word", None, "winword.exe", []),
+    "powerpoint": ("PowerPoint", None, "powerpnt.exe", []),
+    "notepad": ("Notepad", None, None, [r"%SystemRoot%\System32\notepad.exe"]),
+    "calculator": ("Calculator", "calculator:", None, [r"%SystemRoot%\System32\calc.exe"]),
+    "file_explorer": ("File Explorer", None, None, [r"%SystemRoot%\explorer.exe"]),
+    "settings": ("Settings", "ms-settings:", None, []),
+    "paint": ("Paint", None, "mspaint.exe",
+              [r"%LOCALAPPDATA%\Microsoft\WindowsApps\mspaint.exe",
+               r"%SystemRoot%\System32\mspaint.exe"]),
+}
+_APP_ALIASES = {
+    "google chrome": "chrome", "microsoft edge": "edge", "mozilla firefox": "firefox",
+    "microsoft excel": "excel", "microsoft word": "word", "ms word": "word",
+    "microsoft powerpoint": "powerpoint", "power point": "powerpoint",
+    "note pad": "notepad", "calc": "calculator", "explorer": "file_explorer",
+    "file explorer": "file_explorer", "ms paint": "paint",
+}
+
+
+def app_key(name: str):
+    """The fixed-list name for what was typed, or None."""
+    name = " ".join((name or "").lower().split())
+    name = _APP_ALIASES.get(name, name)
+    return name if name in APPS else None
+
+
+def _app_path(program: str):
+    """Look in the Windows "App Paths" list of installed programs."""
+    import winreg
+
+    key = rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{program}"
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            path = os.path.expandvars(winreg.QueryValue(hive, key).strip().strip('"'))
+        except OSError:
+            continue
+        if path.lower().endswith(".exe") and os.path.isfile(path):
+            return path
+    return None
+
+
+def open_app(name: str) -> str:
+    key = app_key(name)
+    if key is None:
+        log.warning("open_app refused, not on the list: %r", name)
+        return "I can only open: " + ", ".join(app[0] for app in APPS.values()) + "."
+    title, protocol, program, places = APPS[key]
+    if sys.platform != "win32":
+        return "Opening apps only works on Windows."
+    targets = [protocol] if protocol else []
+    if program:
+        targets.append(_app_path(program))
+    for place in places:
+        path = os.path.expandvars(place)
+        if os.path.lexists(path):
+            targets.append(path)
+    for target in filter(None, targets):
+        try:
+            os.startfile(target)  # noqa: S606 - from the fixed list above only
+            log.info("open_app %s: %s", key, target)
+            return f"I opened {title}."
+        except OSError as error:
+            log.warning("open_app %s failed with %s: %s", key, target, error)
+    log.info("open_app %s: not found", key)
+    return f"I couldn't find {title} on this computer. It may not be installed."
+
+
+# ---------- websites and searches ----------
+
+
+def check_url(url: str):
+    """Return a safe http or https address, or None."""
+    url = (url or "").strip()
+    if not url or "\\" in url or any(c.isspace() or ord(c) < 32 for c in url):
+        return None
+    # "youtube.com" without http in front is fine; "javascript:..." is not.
+    if re.match(r"^[\w-]+(\.[\w-]+)+(:\d+)?([/?#].*)?$", url):
+        url = "https://" + url
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host = parts.hostname
+        parts.port  # raises ValueError if the port is nonsense
+    except ValueError:
+        return None
+    # "@" can disguise where a link really goes: https://bank.com@bad.site
+    if parts.scheme not in ("http", "https") or not host or "@" in parts.netloc:
+        return None
+    return url
+
+
+def site_was_named(url: str, user_message: str) -> bool:
+    """Did the person's own words mention this website?"""
+    labels = (urllib.parse.urlsplit(url).hostname or "").split(".")
+    if len(labels) < 2:
+        return False
+    main = labels[-2]
+    if main in ("co", "com", "org", "net", "edu", "gov", "ac") and len(labels) > 2:
+        main = labels[-3]
+    return main in user_message.lower().replace(" ", "")
+
+
+def open_website(url: str) -> str:
+    safe = check_url(url)
+    if safe is None:
+        log.warning("open_website refused")
+        return "I can only open normal web addresses that start with http or https."
+    try:
+        opened = webbrowser.open(safe)
+    except Exception as error:  # noqa: BLE001
+        log.error("open_website failed: %s", error)
+        opened = False
+    log.info("open_website %s: %s", urllib.parse.urlsplit(safe).hostname,
+             "opened" if opened else "failed")
+    return "I opened it in your browser." if opened else "I couldn't open your browser."
+
+
+_SEARCHES = {
+    "youtube_search": ("YouTube", "https://www.youtube.com/results?search_query="),
+    "google_search": ("Google", "https://www.google.com/search?q="),
+}
+
+
+def web_search(name: str, text: str) -> str:
+    title, address = _SEARCHES[name]
+    text = (text or "").strip()
+    if not text:
+        return f"Tell me what to search for on {title}."
+    log.info("%s", name)  # not the search words
+    result = open_website(address + urllib.parse.quote_plus(text))
+    return f"I searched {title} for \"{text}\"." if result.startswith("I opened") else result
 
 
 # ---------- network check (read only) ----------

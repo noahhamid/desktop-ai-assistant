@@ -29,7 +29,7 @@ def _set_dpi_awareness():
 def main():
     _set_dpi_awareness()  # must happen before any window is created
     try:
-        from ui import DesktopGuideApp
+        from jarvis import JarvisApp as DesktopGuideApp
 
         DesktopGuideApp().mainloop()
     except Exception:

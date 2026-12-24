@@ -7,6 +7,8 @@ import threading
 import customtkinter as ctk
 
 import actions
+import apps
+import wifi
 from assistant import add_note, explain_network
 
 POLL_MS = 100
@@ -15,7 +17,13 @@ POLL_MS = 100
 _START = (r"^\s*(?:(?:hey|ok|okay)\s+)?(?:(?:can|could|will)\s+(?:you|u)\s+)?"
           r"(?:(?:please|pls|plz)\s+)?")
 _END = r"(?:\s+(?:please|pls|plz))?\s*[?.!]*$"
+_WIFI = r"(?:wi-?fi(?:\s+networks?)?|networks)"
+_NEAR = r"(?:nearby|near\s+me|around(?:\s+me)?|available|visible)"
 _NETWORK = [
+    (r"(?:show|list|scan(?:\s+for)?|find|see)\s+(?:me\s+)?(?:the\s+|all\s+)?"
+     + rf"(?:{_NEAR}\s+)?{_WIFI}(?:\s+{_NEAR})?", ("list_wifi", "")),
+    (rf"(?:what|which)\s+{_WIFI}\s+(?:are\s+)?{_NEAR}", ("list_wifi", "")),
+    (r"open\s+(?:the\s+|my\s+)?wi-?fi\s+settings", ("open_settings", "wifi")),
     (r"(?:check|test)\s+(?:my\s+|the\s+)?(?:internet|network|wi-?fi)(?:\s+connection)?",
      ("network_diagnose", "")),
     (r"flush\s+(?:my\s+|the\s+)?dns", ("network_fix", "flush_dns")),
@@ -25,8 +33,34 @@ _NETWORK = [
 ]
 
 
+_WEB = [
+    (r"search\s+(?:on\s+)?youtube\s+for\s+(.+?)", "youtube_search"),
+    (r"(?:youtube\s+search|search\s+youtube)\s+(?:for\s+)?(.+?)", "youtube_search"),
+    (r"(?:search\s+(?:for\s+)?|find\s+|play\s+)(.+?)\s+on\s+youtube", "youtube_search"),
+    (r"search\s+(?:on\s+)?google\s+for\s+(.+?)", "google_search"),
+    (r"(?:search\s+(?:for\s+)?|look\s+up\s+)(.+?)\s+on\s+google", "google_search"),
+    (r"google\s+(?!chrome\b|drive\b|docs\b)(?:for\s+)?(.+?)", "google_search"),
+]
+
+
 def direct_action(message: str):
     """A clear, simple request as (name, argument), or None to ask the AI."""
+    for pattern, name in _WEB:
+        match = re.match(_START + pattern + _END, message, re.IGNORECASE)
+        if match:
+            return name, match.group(1)
+    match = re.match(_START + r"(?:open|launch|start|go\s+to|visit)\s+(?:up\s+)?"
+                     r"(?:(?:the|my)\s+)?(.+?)(?:\s+app)?" + _END, message, re.IGNORECASE)
+    if match:
+        wanted = match.group(1)
+        if wanted.lower() in ("youtube", "google"):
+            return "open_website", f"https://www.{wanted.lower()}.com"
+        if re.match(r"(?:[a-z]+:\S+|[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|gov|et|io)(?:/\S*)?)$",
+                    wanted, re.IGNORECASE):
+            return "open_website", wanted
+        # Anything else is only handled here if it is a known app; "open it" goes to the AI.
+        if wanted.lower() not in ("it", "that", "this") and apps.is_known(wanted):
+            return "open_app", wanted
     for pattern, action in _NETWORK:
         if re.match(_START + pattern + _END, message, re.IGNORECASE):
             return action
@@ -56,6 +90,8 @@ class ActionMixin:
         self.last_user_message = ""
         self.last_was_pasted = False
         self._entry_pasted = False
+        self._private_text = None
+        apps.start_scan()  # list installed apps in the background
 
     def build_action_switch(self, parent):
         switch = ctk.CTkSwitch(parent, text="Action mode", variable=self.action_mode,
@@ -92,6 +128,7 @@ class ActionMixin:
     def _say(self, text: str):
         if text:
             self.add_message(text, sender="assistant")
+            self.speak(text)
 
     def _background(self, waiting_text: str, work, done):
         """Run work() off the main thread, then done(result) on it."""
@@ -117,6 +154,11 @@ class ActionMixin:
                 done(label, value)
             else:
                 label.configure(text="Sorry, that didn't work. Nothing was changed.")
+            shown = label.cget("text")
+            if shown == self._private_text:  # raw check results: don't save them
+                shown = "I checked your network. (The raw details are not saved.)"
+            self.history_set(label, shown)
+            self.speak(label.cget("text"))
             self._scroll_to_bottom()
 
         threading.Thread(target=worker, daemon=True).start()
@@ -129,7 +171,7 @@ class ActionMixin:
         if action is None:
             return
         name, argument = action
-        actions.log.info("requested: %s | %s", name, argument)
+        actions.log.info("requested: %s", name)  # never log message text
         if not self.action_mode.get():
             actions.log.info("blocked: action mode is off")
             self._say("Action mode is off, so I didn't do anything. Turn on the "
@@ -161,6 +203,21 @@ class ActionMixin:
                 "Waiting for Windows...", lambda: actions.run_fix(fix),
                 lambda label, result: (label.configure(text=result),
                                        add_note(f"Result of {fix}: {result}"))))
+        elif name == "open_app":
+            self._background("Looking for the app...",
+                             lambda: apps.resolve(argument), self._app_found)
+        elif name == "open_website":
+            url = actions.check_url(argument)
+            if url is None or actions.site_was_named(url, self.last_user_message):
+                self._say(actions.open_website(argument))  # refuses bad addresses
+            else:  # the AI chose an address you didn't name: check with you first
+                self.confirm(f"Open this website?\n\n{url}",
+                             lambda: self._say(actions.open_website(url)))
+        elif name in ("youtube_search", "google_search"):
+            self._say(actions.web_search(name, argument))
+        elif name == "list_wifi":  # any argument is ignored
+            self._background("Looking for Wi-Fi networks...", wifi.list_wifi,
+                             self._show_wifi)
         elif name == "open_settings":
             self._say(actions.open_settings(argument.lower()))
             if argument.lower() in ("wifi", "saved_networks", "network"):
@@ -168,7 +225,54 @@ class ActionMixin:
 
     def _diagnose(self):
         report = actions.diagnose_network()
-        return explain_network(report) or report
+        explanation = explain_network(report)
+        self._private_text = None if explanation else report
+        return explanation or report
+
+    # ---------- Wi-Fi list ----------
+
+    def _show_wifi(self, label, result):
+        found, text = result
+        if not found:
+            label.configure(text=text)
+            return
+        label.configure(text="Here are the Wi-Fi networks nearby.")
+        # A separate plain label: names are not read aloud or told to the AI.
+        row = ctk.CTkFrame(self.chat_area, corner_radius=12)
+        row.pack(fill="x", pady=3, padx=4)
+        ctk.CTkLabel(row, text=text, wraplength=560, justify="left",
+                     anchor="w").pack(fill="x", padx=12, pady=8)
+        self.add_message('To connect to one, type "open wifi settings".',
+                         sender="assistant")
+
+    # ---------- opening apps ----------
+
+    def _app_found(self, label, result):
+        status, value = result
+        if status in ("refused", "none"):
+            label.configure(text=value)
+        elif status == "builtin":
+            label.configure(text=actions.open_app(value))
+        elif len(value) == 1:
+            label.configure(text=f"I found {value[0]['name']}.")
+            self.try_launch(value[0])
+        else:
+            label.configure(text="I found more than one. Which one do you want?")
+            for entry in value:
+                ctk.CTkButton(self.chat_area, text=entry["name"],
+                              command=lambda e=entry: self.try_launch(e)
+                              ).pack(anchor="w", padx=12, pady=3)
+
+    def try_launch(self, entry):
+        if not self.action_mode.get() or self.is_busy:
+            self._say("Turn on Action mode (and wait for me to finish) to open apps.")
+            return
+        if entry["level"] == "system":
+            self.confirm(f"{entry['name']} is a Windows tool that can change your computer. "
+                         f"Open it?\n\n{entry['path']}",
+                         lambda: self._say(apps.launch(entry)))
+        else:
+            self._say(apps.launch(entry))
 
     # ---------- search results ----------
 

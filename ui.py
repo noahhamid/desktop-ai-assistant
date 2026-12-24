@@ -7,9 +7,12 @@ import threading
 import customtkinter as ctk
 
 import actions
+import history
 import overlay
 import screen_locator
 from action_ui import ActionMixin
+from voice_ui import VoiceMixin
+from history_ui import HistoryMixin
 from assistant import check_safety, explain_pc_check, get_reply, reset_history
 from pc_check import PCCheckError, plain_summary, read_pc_info, report_for_ai
 
@@ -100,7 +103,7 @@ def _keyword_fallback_target(message: str):
     return None
 
 
-class DesktopGuideApp(ActionMixin, ctk.CTk):
+class DesktopGuideApp(HistoryMixin, VoiceMixin, ActionMixin, ctk.CTk):
     def __init__(self):
         super().__init__()
 
@@ -113,6 +116,7 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
 
         self.is_busy = False            # True while waiting for the AI
         self.thinking_label = None      # the "Thinking..." bubble's text label
+        self._safety_reply = False      # True while a safety verdict is on its way
         self.reply_queue = queue.Queue()  # the background thread drops replies here
         self.quick_buttons = []         # the quick-help buttons (disabled while busy)
         self.safety_popup = None        # the "Is this safe?" window, when it is open
@@ -124,6 +128,8 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
         self._show_lookup_busy = False  # True while a highlight position is being looked up
 
         self.init_actions()
+        self.init_voice()
+        self.init_history()
         self._build_widgets()
         self.add_message(WELCOME_MESSAGE, sender="assistant")
 
@@ -217,6 +223,12 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
         )
         self.new_chat_button.pack(side="left")
 
+        self.history_button = ctk.CTkButton(
+            header_buttons, text="History", width=92, height=36, corner_radius=12,
+            font=small_font, command=self.on_history,
+        )
+        self.history_button.pack(side="left", padx=(8, 0))
+
         # -- quick-help buttons: one row of 5 equal-width buttons --
         quick_bar = ctk.CTkFrame(self, fg_color="transparent")
         quick_bar.grid(row=1, column=0, sticky="ew", padx=13, pady=(4, 8))
@@ -267,6 +279,7 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
             command=self.on_send,
         )
         self.send_button.grid(row=0, column=1)
+        self.build_voice_controls(header, input_bar)
 
         self.entry.focus()
 
@@ -310,6 +323,7 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
             font=self.message_font,
         )
         label.pack(padx=14, pady=(4, 10) if title else 10)
+        self.track_message(label, sender, None if text == WELCOME_MESSAGE else text, title)
 
         self._scroll_to_bottom()
         return label
@@ -337,6 +351,7 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
         if self.is_busy:
             return
 
+        self.speaker.stop()
         self.remember_message(message)
         self.add_message(message, sender="user")
         if self.try_direct(message):
@@ -379,9 +394,13 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
 
         # Swap the "Thinking..." text for the real reply.
         self.thinking_label.configure(text=reply)
+        saved = history.safety_summary(reply) if self._safety_reply else reply
+        self._safety_reply = False
+        self.history_set(self.thinking_label, saved)
         self.thinking_label = None
         self._set_busy(False)
         self._scroll_to_bottom()
+        self.speak(reply)
 
         if show_target:
             self._show_highlight(show_target)
@@ -390,11 +409,13 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
     def _set_busy(self, busy: bool):
         """Turn every button off while waiting, and back on afterwards."""
         self.is_busy = busy
+        self.voice_set_busy(busy)
         state = "disabled" if busy else "normal"
         self.send_button.configure(state=state)
         self.safe_button.configure(state=state)
         self.check_button.configure(state=state)
         self.new_chat_button.configure(state=state)
+        self.history_button.configure(state=state)
         for button in self.quick_buttons:
             button.configure(state=state)
         if not busy:
@@ -666,7 +687,11 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
         preview = " ".join(text.split())
         if len(preview) > SAFETY_PREVIEW_CHARS:
             preview = preview[:SAFETY_PREVIEW_CHARS].rstrip() + "..."
-        self.add_message(f"Is this safe?\n{preview}", sender="user")
+        self.skip_history = True  # the pasted text is never saved
+        label = self.add_message(f"Is this safe?\n{preview}", sender="user")
+        self.skip_history = False
+        self.history_set(label, "Is this safe? (The pasted text is not saved.)")
+        self._safety_reply = True
 
         self.thinking_label = self.add_message(
             SAFETY_CHECKING_TEXT, sender="assistant", title=SAFETY_TITLE
@@ -697,7 +722,9 @@ class DesktopGuideApp(ActionMixin, ctk.CTk):
 
         reset_history()
         actions.forget_results()
+        self.reset_voice()
         self._entry_pasted = False
         self._clear_highlight()
+        self.history_new_chat()
         self.add_message(WELCOME_MESSAGE, sender="assistant")
         self.entry.focus()

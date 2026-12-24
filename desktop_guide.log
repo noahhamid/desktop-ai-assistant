@@ -152,3 +152,215 @@ KeyboardInterrupt
 2026-12-24 15:17:40,233 INFO action mode ON
 2026-12-24 15:17:45,590 INFO requested: find_file | noah
 2026-12-24 15:17:48,842 INFO find_file 'noah': 1 results, timed_out=False
+2026-12-24 15:27:18,744 INFO action mode ON
+2026-12-24 15:27:29,230 INFO requested: open_app | calculator
+2026-12-24 15:27:31,460 INFO open_app calculator: calculator:
+2026-12-24 15:27:52,660 INFO requested: open_app | file_explorer
+2026-12-24 15:27:52,694 INFO open_app file_explorer: C:\WINDOWS\explorer.exe
+2026-12-24 15:28:00,990 INFO requested: open_app | chrome
+2026-12-24 15:28:01,019 INFO open_app chrome: C:\Program Files\Google\Chrome\Application\chrome.exe
+2026-12-24 15:28:11,323 INFO requested: youtube_search | cooking
+2026-12-24 15:28:11,323 INFO youtube_search: 'cooking'
+2026-12-24 15:28:11,419 INFO open_website https://www.youtube.com/results?search_query=cooking: opened
+2026-12-24 15:29:06,131 INFO requested: youtube_search | betasquad
+2026-12-24 15:29:06,131 INFO youtube_search: 'betasquad'
+2026-12-24 15:29:06,155 INFO open_website https://www.youtube.com/results?search_query=betasquad: opened
+2026-12-24 15:30:35,164 INFO requested: google_search | weather in addis ababa
+2026-12-24 15:30:35,164 INFO google_search: 'weather in addis ababa'
+2026-12-24 15:30:35,216 INFO open_website https://www.google.com/search?q=weather+in+addis+ababa: opened
+2026-12-24 15:31:37,942 INFO requested: open_file | C:\Users\noahh\Desktop\AIMS_Chapter_1 (1)
+2026-12-24 15:31:37,942 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 15:31:57,721 INFO requested: find_file | AIMS_Chapter_1 (1)
+2026-12-24 15:31:58,120 INFO find_file 'AIMS_Chapter_1 (1)': 2 results, timed_out=False
+2026-12-24 15:32:06,613 INFO requested: open_file | C:\Users\noahh\OneDrive\Desktop\AIMS_Chapter_1 (1).pdf
+2026-12-24 15:32:06,668 INFO opened 'C:\\Users\\noahh\\OneDrive\\Desktop\\AIMS_Chapter_1 (1).pdf'
+2026-12-24 15:57:27,742 INFO action mode ON
+2026-12-24 15:57:33,023 INFO requested: open_website | https://www.youtube.com
+2026-12-24 15:57:33,401 INFO open_website https://www.youtube.com: opened
+2026-12-24 15:57:54,021 INFO requested: youtube_search | beta score video
+2026-12-24 15:57:54,021 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 16:06:02,075 INFO action mode ON
+2026-12-24 16:06:09,209 INFO requested: open_website | https://www.google.com
+2026-12-24 16:06:09,536 INFO open_website https://www.google.com: opened
+2026-12-24 16:06:17,381 INFO requested: google_search | Beta Squad
+2026-12-24 16:06:17,382 INFO google_search: 'Beta Squad'
+2026-12-24 16:06:17,411 INFO open_website https://www.google.com/search?q=Beta+Squad: opened
+2026-12-24 16:06:25,930 INFO requested: youtube_search | Betasquare video
+2026-12-24 16:06:25,930 INFO youtube_search: 'Betasquare video'
+2026-12-24 16:06:25,957 INFO open_website https://www.youtube.com/results?search_query=Betasquare+video: opened
+2026-12-24 16:06:55,884 INFO requested: youtube_search | Feet Through the Hole BetaSquad versus YouTube All-Star
+2026-12-24 16:06:55,884 INFO youtube_search: 'Feet Through the Hole BetaSquad versus YouTube All-Star'
+2026-12-24 16:06:55,937 INFO open_website https://www.youtube.com/results?search_query=Feet+Through+the+Hole+BetaSquad+versus+YouTube+All-Star: opened
+2026-12-24 16:07:28,366 INFO requested: youtube_search | Beta Squad
+2026-12-24 16:07:28,366 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 16:09:18,266 INFO requested: open_settings | wifi
+2026-12-24 16:09:19,885 INFO opened settings ms-settings:network-wifi
+2026-12-24 16:09:47,519 INFO requested: open_settings | wifi
+2026-12-24 16:09:47,520 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 16:10:00,024 INFO requested: open_settings | wifi
+2026-12-24 16:10:00,122 INFO opened settings ms-settings:network-wifi
+Traceback (most recent call last):
+  File "C:\dev\desktop AI\main.py", line 32, in main
+    from ui import DesktopGuideApp
+  File "C:\dev\desktop AI\ui.py", line 12, in <module>
+    from action_ui import ActionMixin
+  File "C:\dev\desktop AI\action_ui.py", line 10, in <module>
+    import apps
+ModuleNotFoundError: No module named 'apps'
+2026-12-24 16:12:14,507 INFO app list: 129 entries
+2026-12-24 16:14:53,306 INFO action mode ON
+2026-12-24 16:15:20,465 INFO requested: open_settings | wifi
+2026-12-24 16:15:20,866 INFO opened settings ms-settings:network-wifi
+2026-12-24 16:15:41,719 INFO requested: open_settings | wifi
+2026-12-24 16:15:42,534 INFO opened settings ms-settings:network-wifi
+2026-12-24 17:46:21,168 INFO app list: 129 entries
+2026-12-24 17:46:33,782 INFO voice: recording not sent: That was very short. Click Speak, talk, then click Stop.
+2026-12-24 17:46:39,979 INFO action mode ON
+2026-12-24 17:47:24,881 INFO requested: open_file | C:\Users\<username>\Pictures\Screenshots
+2026-12-24 17:47:24,882 WARNING open refused, not from a search: 'C:\\Users\\<username>\\Pictures\\Screenshots'
+2026-12-24 17:48:14,015 INFO requested: open_app | VS Code
+2026-12-24 17:48:14,445 INFO opened app 'Visual Studio Code': C:\Users\noahh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Visual Studio Code\Visual Studio Code.lnk
+2026-12-24 17:48:23,464 INFO requested: open_website | https://www.youtube.com
+2026-12-24 17:48:23,552 INFO open_website https://www.youtube.com: opened
+2026-12-24 17:48:57,648 INFO requested: youtube_search | Frank Ocean Music
+2026-12-24 17:48:57,648 INFO youtube_search: 'Frank Ocean Music'
+2026-12-24 17:48:57,673 INFO open_website https://www.youtube.com/results?search_query=Frank+Ocean+Music: opened
+2026-12-24 17:49:23,151 INFO requested: open_app | calculator
+2026-12-24 17:49:24,323 INFO open_app calculator: calculator:
+2026-12-24 17:49:30,279 INFO requested: open_app | paint
+2026-12-24 17:49:30,520 INFO open_app paint: C:\WINDOWS\System32\mspaint.exe
+2026-12-24 17:50:25,709 INFO requested: find_file | State Waiting
+2026-12-24 17:50:25,710 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 17:50:41,734 INFO requested: find_file | State Waiting
+2026-12-24 17:50:41,734 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 17:50:58,806 INFO requested: find_file | state waiting
+2026-12-24 17:50:58,806 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 17:51:36,303 INFO requested: find_file | Noah
+2026-12-24 17:51:36,303 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 17:53:15,796 INFO requested: open_app | V.A. Code
+2026-12-24 17:53:15,834 INFO open_app 'V.A. Code' not found, scanning again
+2026-12-24 17:53:17,048 INFO app list: 129 entries
+2026-12-24 17:53:17,049 INFO open_app 'V.A. Code': no match
+2026-12-24 17:53:22,799 INFO requested: open_app | V.A.S. Code
+2026-12-24 17:53:22,837 INFO open_app 'V.A.S. Code' not found, scanning again
+2026-12-24 17:53:23,989 INFO app list: 129 entries
+2026-12-24 17:53:23,991 INFO open_app 'V.A.S. Code': no match
+2026-12-24 17:53:29,041 INFO requested: open_app | vs code
+2026-12-24 17:53:29,239 INFO opened app 'Visual Studio Code': C:\Users\noahh\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Visual Studio Code\Visual Studio Code.lnk
+2026-12-24 17:53:41,874 INFO requested: open_app | VLC
+2026-12-24 17:53:47,031 INFO opened app 'VLC media player': C:\ProgramData\Microsoft\Windows\Start Menu\Programs\VideoLAN\VLC media player.lnk
+2026-12-24 18:22:00,847 INFO app list: 129 entries
+2026-12-24 18:22:25,789 INFO requested: open_website | https://www.youtube.com
+2026-12-24 18:22:25,789 INFO blocked: action mode is off
+2026-12-24 18:22:30,508 INFO action mode ON
+2026-12-24 18:22:37,769 INFO requested: open_website | https://www.youtube.com
+2026-12-24 18:22:38,066 INFO open_website https://www.youtube.com: opened
+2026-12-24 18:27:58,241 INFO app list: 129 entries
+2026-12-24 18:30:16,972 INFO app list: 129 entries
+2026-12-24 18:31:07,028 INFO voice: recording not sent: I didn't hear anything. Move closer to the microphone and try again.
+2026-12-24 18:31:35,289 INFO requested: open_app | calculator
+2026-12-24 18:31:35,289 INFO blocked: action mode is off
+2026-12-24 18:31:38,860 INFO action mode ON
+2026-12-24 18:31:43,125 INFO requested: open_app | calculator
+2026-12-24 18:31:44,267 INFO open_app calculator: calculator:
+2026-12-24 18:31:57,527 INFO requested: youtube_search | Travis Scott's music
+2026-12-24 18:31:57,528 INFO youtube_search: "Travis Scott's music"
+2026-12-24 18:31:57,639 INFO open_website https://www.youtube.com/results?search_query=Travis+Scott%27s+music: opened
+2026-12-24 18:33:00,655 INFO requested: youtube_search | Travis Scott Music
+2026-12-24 18:33:00,656 INFO youtube_search: 'Travis Scott Music'
+2026-12-24 18:33:00,687 INFO open_website https://www.youtube.com/results?search_query=Travis+Scott+Music: opened
+2026-12-24 18:40:18,692 INFO requested: youtube_search | Travis Scott Music
+2026-12-24 18:40:18,693 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 18:41:12,369 INFO requested: google_search | Addis Ababa's Wizard
+2026-12-24 18:41:12,370 INFO google_search: "Addis Ababa's Wizard"
+2026-12-24 18:41:12,400 INFO open_website https://www.google.com/search?q=Addis+Ababa%27s+Wizard: opened
+2026-12-24 18:41:27,285 INFO requested: google_search | Addis Ababa's Wazir
+2026-12-24 18:41:27,285 INFO google_search: "Addis Ababa's Wazir"
+2026-12-24 18:41:27,318 INFO open_website https://www.google.com/search?q=Addis+Ababa%27s+Wazir: opened
+2026-12-24 18:41:40,620 INFO requested: google_search | something about Python
+2026-12-24 18:41:40,620 INFO google_search: 'something about Python'
+2026-12-24 18:41:40,669 INFO open_website https://www.google.com/search?q=something+about+Python: opened
+2026-12-24 18:41:52,822 INFO requested: open_app | File Explorer
+2026-12-24 18:41:53,044 INFO open_app file_explorer: C:\WINDOWS\explorer.exe
+2026-12-24 18:42:05,951 INFO requested: find_file | State Waiting is a Paynegi file
+2026-12-24 18:42:15,415 INFO find_file 'State Waiting is a Paynegi file': 0 results, timed_out=False
+2026-12-24 18:50:18,317 INFO requested: youtube_search | Kid Cudi music
+2026-12-24 18:50:18,317 INFO youtube_search: 'Kid Cudi music'
+2026-12-24 18:50:18,350 INFO open_website https://www.youtube.com/results?search_query=Kid+Cudi+music: opened
+2026-12-24 18:50:39,081 INFO requested: youtube_search | Frank Ocean Music
+2026-12-24 18:50:39,081 INFO youtube_search: 'Frank Ocean Music'
+2026-12-24 18:50:39,108 INFO open_website https://www.youtube.com/results?search_query=Frank+Ocean+Music: opened
+2026-12-24 18:52:59,995 INFO app list: 129 entries
+2026-12-24 18:53:11,190 INFO requested: open_app | Task Manager
+2026-12-24 18:53:11,190 INFO blocked: action mode is off
+2026-12-24 18:53:13,907 INFO action mode ON
+2026-12-24 18:53:17,381 INFO requested: open_app | Task Manager
+2026-12-24 18:53:21,220 INFO popup: Allow
+2026-12-24 18:53:23,358 INFO opened app 'Task Manager': C:\WINDOWS\system32\taskmgr.exe
+2026-12-24 18:53:44,509 INFO requested: youtube_search | Teddy Afro
+2026-12-24 18:53:44,510 INFO youtube_search: 'Teddy Afro'
+2026-12-24 18:53:44,866 INFO open_website https://www.youtube.com/results?search_query=Teddy+Afro: opened
+2026-12-24 18:54:21,513 INFO requested: youtube_search | P&B Rock
+2026-12-24 18:54:21,513 INFO youtube_search: 'P&B Rock'
+2026-12-24 18:54:21,540 INFO open_website https://www.youtube.com/results?search_query=P%26B+Rock: opened
+2026-12-24 21:25:25,931 INFO requested: open_website | https://www.youtube.com
+2026-12-24 21:25:25,966 INFO open_website https://www.youtube.com: opened
+2026-12-24 22:32:10,262 INFO app list: 129 entries
+2026-12-24 22:32:11,037 INFO action mode ON
+2026-12-24 22:32:31,421 INFO requested: youtube_search | family guy
+2026-12-24 22:32:31,421 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 22:33:08,410 INFO requested: youtube_search | family guy
+2026-12-24 22:33:08,410 INFO youtube_search: 'family guy'
+2026-12-24 22:33:08,786 INFO open_website https://www.youtube.com/results?search_query=family+guy: opened
+2026-12-24 22:33:14,117 ERROR voice: sounddevice unavailable: No module named 'sounddevice'
+2026-12-24 22:33:15,390 ERROR voice: sounddevice unavailable: No module named 'sounddevice'
+2026-12-24 22:33:21,269 ERROR voice: sounddevice unavailable: No module named 'sounddevice'
+2026-12-24 22:35:46,413 INFO app list: 129 entries
+2026-12-24 22:35:50,726 INFO action mode ON
+2026-12-24 22:36:03,344 INFO requested: list_wifi | 
+2026-12-24 22:36:05,672 INFO list_wifi: showed 1 networks
+2026-12-24 22:36:18,017 INFO requested: open_settings | wifi
+2026-12-24 22:36:41,226 INFO app list: 129 entries
+2026-12-24 22:36:47,098 ERROR voice: sounddevice unavailable: No module named 'sounddevice'
+2026-12-24 22:37:37,981 INFO app list: 129 entries
+2026-12-24 22:37:50,446 INFO requested: open_website | https://www.youtube.com
+2026-12-24 22:37:50,446 INFO blocked: action mode is off
+2026-12-24 22:37:53,130 INFO action mode ON
+2026-12-24 22:38:15,620 INFO requested: youtube_search | Family Guy
+2026-12-24 22:38:15,620 INFO youtube_search: 'Family Guy'
+2026-12-24 22:38:16,002 INFO open_website https://www.youtube.com/results?search_query=Family+Guy: opened
+2026-12-24 22:41:53,026 INFO app list: 129 entries
+2026-12-24 22:42:04,229 INFO action mode ON
+2026-12-24 22:44:54,846 INFO app list: 129 entries
+2026-12-24 22:44:56,296 INFO action mode ON
+2026-12-24 22:45:08,868 INFO requested: youtube_search | Family Guide
+2026-12-24 22:45:08,868 INFO youtube_search: 'Family Guide'
+2026-12-24 22:45:09,239 INFO open_website https://www.youtube.com/results?search_query=Family+Guide: opened
+2026-12-24 22:45:24,065 INFO requested: youtube_search | Connie Oppen That Abuse
+2026-12-24 22:45:24,066 INFO youtube_search: 'Connie Oppen That Abuse'
+2026-12-24 22:45:24,099 INFO open_website https://www.youtube.com/results?search_query=Connie+Oppen+That+Abuse: opened
+2026-12-24 22:52:19,289 INFO app list: 129 entries
+2026-12-24 22:52:36,972 INFO requested: youtube_search
+2026-12-24 22:52:36,972 INFO blocked: action mode is off
+2026-12-24 22:52:38,284 INFO action mode ON
+2026-12-24 22:52:46,881 INFO requested: youtube_search
+2026-12-24 22:52:46,881 INFO youtube_search
+2026-12-24 22:52:47,264 INFO open_website www.youtube.com: opened
+2026-12-24 22:53:01,444 INFO requested: open_app
+2026-12-24 22:53:03,025 INFO open_app calculator: calculator:
+2026-12-24 23:37:02,188 INFO app list: 129 entries
+2026-12-24 23:37:06,866 INFO action mode ON
+2026-12-24 23:37:15,300 WARNING tts: piper failed (FileNotFoundError)
+2026-12-24 23:37:31,282 WARNING tts: piper failed (FileNotFoundError)
+2026-12-24 23:37:46,485 INFO app list: 129 entries
+2026-12-24 23:38:53,720 INFO app list: 129 entries
+2026-12-24 23:38:55,728 WARNING tts: can't list piper voices (FileNotFoundError)
+2026-12-24 23:40:30,809 INFO app list: 129 entries
+2026-12-24 23:41:13,161 WARNING groq tool_use_failed: recovered the reply
+2026-12-24 23:41:13,330 INFO requested: youtube_search
+2026-12-24 23:41:13,330 INFO blocked: action mode is off
+2026-12-24 23:41:16,014 INFO action mode ON
+2026-12-24 23:41:25,461 INFO requested: open_app
+2026-12-24 23:41:25,462 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
+2026-12-24 23:41:37,105 INFO requested: open_website
+2026-12-24 23:41:37,444 INFO open_website www.youtube.com: opened
