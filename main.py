@@ -1,37 +1,43 @@
-"""Starts the Desktop Guide app. Run this file."""
+"""Starts Desktop Guide. Run with: python main.py"""
 
+import ctypes
 import sys
 import traceback
 from pathlib import Path
 
-# A windowed .exe has no console, so print() would otherwise go nowhere.
-# Send it to a log file next to the .exe instead, before anything else loads.
-if getattr(sys, "frozen", False):
-    app_dir = Path(sys.executable).parent
-else:
-    app_dir = Path(__file__).parent
 
-log_file = open(app_dir / "desktop_guide.log", "a", encoding="utf-8")
-sys.stdout = log_file
-sys.stderr = log_file
-print("\n----- Desktop Guide starting -----", file=sys.stderr)
+def _app_dir() -> Path:
+    """Next to the .exe once packaged, else next to this file."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).parent
+    return Path(__file__).parent
 
-from ui import DesktopGuideApp  # noqa: E402 - must come after the log redirect
+
+def _set_dpi_awareness():
+    """So Show me points at the right spot on scaled displays."""
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass  # the app still works, the circle may just be slightly off
+
+
+def main():
+    _set_dpi_awareness()  # must happen before any window is created
+    try:
+        from ui import DesktopGuideApp
+
+        DesktopGuideApp().mainloop()
+    except Exception:
+        log = _app_dir() / "desktop_guide.log"
+        with log.open("a", encoding="utf-8") as file:  # add to the log, don't wipe it
+            file.write(traceback.format_exc())
+        raise
 
 
 if __name__ == "__main__":
-    try:
-        app = DesktopGuideApp()
-        app.mainloop()
-    except Exception:
-        # No console means a crash here would otherwise vanish with no trace.
-        traceback.print_exc()
-        try:
-            import tkinter.messagebox as messagebox
-            messagebox.showerror(
-                "Desktop Guide",
-                "Desktop Guide hit a problem and had to close.\n"
-                "Details were saved to desktop_guide.log in the app's folder.",
-            )
-        except Exception:
-            pass
+    main()

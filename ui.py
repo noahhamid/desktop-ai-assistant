@@ -6,8 +6,10 @@ import threading
 
 import customtkinter as ctk
 
+import actions
 import overlay
 import screen_locator
+from action_ui import ActionMixin
 from assistant import check_safety, explain_pc_check, get_reply, reset_history
 from pc_check import PCCheckError, plain_summary, read_pc_info, report_for_ai
 
@@ -98,7 +100,7 @@ def _keyword_fallback_target(message: str):
     return None
 
 
-class DesktopGuideApp(ctk.CTk):
+class DesktopGuideApp(ActionMixin, ctk.CTk):
     def __init__(self):
         super().__init__()
 
@@ -121,6 +123,7 @@ class DesktopGuideApp(ctk.CTk):
         self.last_show_target = None    # the target to re-show with the Show me button
         self._show_lookup_busy = False  # True while a highlight position is being looked up
 
+        self.init_actions()
         self._build_widgets()
         self.add_message(WELCOME_MESSAGE, sender="assistant")
 
@@ -156,6 +159,7 @@ class DesktopGuideApp(ctk.CTk):
             anchor="w",
         )
         subtitle.grid(row=1, column=0, sticky="w")
+        self.build_action_switch(header)
 
         header_buttons = ctk.CTkFrame(header, fg_color="transparent")
         header_buttons.grid(row=0, column=1, rowspan=2, sticky="e")
@@ -251,6 +255,7 @@ class DesktopGuideApp(ctk.CTk):
         )
         self.entry.grid(row=0, column=0, sticky="ew", padx=(0, 8))
         self.entry.bind("<Return>", self.on_send)
+        self.entry.bind("<<Paste>>", self.note_paste)
 
         self.send_button = ctk.CTkButton(
             input_bar,
@@ -332,7 +337,10 @@ class DesktopGuideApp(ctk.CTk):
         if self.is_busy:
             return
 
+        self.remember_message(message)
         self.add_message(message, sender="user")
+        if self.try_direct(message):
+            return
         self.thinking_label = self.add_message(THINKING_TEXT, sender="assistant")
         self._set_busy(True)
 
@@ -343,7 +351,7 @@ class DesktopGuideApp(ctk.CTk):
     def _worker(self, message: str):
         """Runs in the background thread. Never touches the window directly."""
         try:
-            reply, show_target = get_reply(message)
+            reply, show_target, self.pending_action = get_reply(message)
         except Exception:  # get_reply shouldn't raise, but just in case
             reply, show_target = "Sorry, something went wrong. Please try again.", None
 
@@ -377,6 +385,7 @@ class DesktopGuideApp(ctk.CTk):
 
         if show_target:
             self._show_highlight(show_target)
+        self.run_pending_action()
 
     def _set_busy(self, busy: bool):
         """Turn every button off while waiting, and back on afterwards."""
@@ -687,6 +696,8 @@ class DesktopGuideApp(ctk.CTk):
             widget.destroy()
 
         reset_history()
+        actions.forget_results()
+        self._entry_pasted = False
         self._clear_highlight()
         self.add_message(WELCOME_MESSAGE, sender="assistant")
         self.entry.focus()
