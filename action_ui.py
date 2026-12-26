@@ -9,6 +9,7 @@ import customtkinter as ctk
 import actions
 import apps
 import wifi
+import youtube
 from assistant import add_note, explain_network
 
 POLL_MS = 100
@@ -36,15 +37,50 @@ _NETWORK = [
 _WEB = [
     (r"search\s+(?:on\s+)?youtube\s+for\s+(.+?)", "youtube_search"),
     (r"(?:youtube\s+search|search\s+youtube)\s+(?:for\s+)?(.+?)", "youtube_search"),
-    (r"(?:search\s+(?:for\s+)?|find\s+|play\s+)(.+?)\s+on\s+youtube", "youtube_search"),
+    (r"(?:search\s+(?:for\s+)?|find\s+)(.+?)\s+on\s+youtube", "youtube_search"),
+    (r"(?:go\s+to|open)\s+youtube\s+(?:and\s+then|and|then)\s+search\s+(?:for\s+)?(.+?)",
+     "youtube_search"),
     (r"search\s+(?:on\s+)?google\s+for\s+(.+?)", "google_search"),
     (r"(?:search\s+(?:for\s+)?|look\s+up\s+)(.+?)\s+on\s+google", "google_search"),
     (r"google\s+(?!chrome\b|drive\b|docs\b)(?:for\s+)?(.+?)", "google_search"),
 ]
 
 
+_VERB = r"(?:play|open|watch|put\s+on)"
+_PLAY = [
+    rf"(?:go\s+to|open)\s+youtube\s*(?:,|and\s+then|and|then)\s*{_VERB}\s+(.+?)",
+    rf"{_VERB}\s+(?:(?:the|a)\s+)?youtube\s+(.+?)\s+video",
+    rf"{_VERB}\s+(.+?)\s+on\s+youtube",
+    r"(?:play|watch)\s+(?!my\b)(?:(?:the|a)\s+)?(.+?)\s+video",
+]
+# "okay now go to chrome then ..." - the browser opens by itself anyway.
+_LEAD = (r"^\s*(?:(?:okay|ok|now|then|and)\b[\s,]*)*"
+         r"(?:(?:go\s+to|open)\s+(?:google\s+)?chrome\s*(?:,|and\s+then|and|then)\s*)?")
+
+
+def _video_action(message: str):
+    """"Play X" opens one video; "open X channel" only searches."""
+    for pattern in _PLAY:
+        match = re.match(_START + pattern + _END, message, re.IGNORECASE)
+        if match:
+            wanted = re.sub(r"^(?:(?:the|a)\s+)+|\s+video$", "", match.group(1),
+                            flags=re.IGNORECASE)
+            if wanted.lower().endswith("channel"):
+                return "youtube_search", wanted
+            return "youtube_play", wanted
+    return None
+
+
 def direct_action(message: str):
     """A clear, simple request as (name, argument), or None to ask the AI."""
+    short = re.sub(_LEAD, "", message, flags=re.IGNORECASE)
+    for pattern, name in _WEB:
+        match = re.match(_START + pattern + _END, short, re.IGNORECASE)
+        if match:
+            return name, match.group(1)
+    video = _video_action(short)
+    if video:
+        return video
     for pattern, name in _WEB:
         match = re.match(_START + pattern + _END, message, re.IGNORECASE)
         if match:
@@ -155,8 +191,9 @@ class ActionMixin:
             else:
                 label.configure(text="Sorry, that didn't work. Nothing was changed.")
             shown = label.cget("text")
-            if shown == self._private_text:  # raw check results: don't save them
-                shown = "I checked your network. (The raw details are not saved.)"
+            if shown == self._private_text:  # don't save outside text
+                shown = ("I opened a YouTube video." if shown.startswith("I opened this video")
+                         else "I checked your network. (The raw details are not saved.)")
             self.history_set(label, shown)
             self.speak(label.cget("text"))
             self._scroll_to_bottom()
@@ -215,6 +252,13 @@ class ActionMixin:
                              lambda: self._say(actions.open_website(url)))
         elif name in ("youtube_search", "google_search"):
             self._say(actions.web_search(name, argument))
+        elif name == "youtube_play":
+            if not argument.strip():
+                self._say("Tell me which video to play.")
+                return
+            self._background("Looking for the video...",
+                             lambda: youtube.find(argument),
+                             lambda label, result: self._play_video(label, argument, result))
         elif name == "list_wifi":  # any argument is ignored
             self._background("Looking for Wi-Fi networks...", wifi.list_wifi,
                              self._show_wifi)
@@ -228,6 +272,18 @@ class ActionMixin:
         explanation = explain_network(report)
         self._private_text = None if explanation else report
         return explanation or report
+
+    # ---------- YouTube ----------
+
+    def _play_video(self, label, query, result):
+        video, problem = result
+        if not self.action_mode.get():
+            label.configure(text="Action mode is off, so I didn't open anything.")
+        elif video:
+            label.configure(text=youtube.play(*video))
+            self._private_text = label.cget("text")  # the title isn't saved in history
+        else:  # no key or it failed: the search page still helps
+            label.configure(text=f"{problem} {actions.web_search('youtube_search', query)}")
 
     # ---------- Wi-Fi list ----------
 

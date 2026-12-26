@@ -364,3 +364,17 @@ ModuleNotFoundError: No module named 'apps'
 2026-12-24 23:41:25,462 WARNING blocked: I wasn't sure you asked me to do that, so I didn't. Please ask me directly.
 2026-12-24 23:41:37,105 INFO requested: open_website
 2026-12-24 23:41:37,444 INFO open_website www.youtube.com: opened
+2026-12-26 11:14:45,052 INFO app list: 129 entries
+2026-12-26 11:14:49,398 INFO action mode ON
+2026-12-26 11:15:29,925 WARNING groq tool_use_failed: unreadable (try 1 of 2)
+2026-12-26 11:15:30,171 WARNING groq tool_use_failed: recovered the reply
+2026-12-26 11:15:30,233 INFO requested: open_website
+2026-12-26 11:15:30,593 INFO open_website youtube.com: opened
+2026-12-26 11:15:42,513 INFO requested: youtube_play
+2026-12-26 11:15:43,265 INFO open_website www.youtube.com: opened
+2026-12-26 11:15:58,901 INFO requested: youtube_search
+2026-12-26 11:15:58,901 INFO youtube_search
+2026-12-26 11:15:58,921 INFO open_website www.youtube.com: opened
+2026-12-26 11:16:16,241 WARNING groq tool_use_failed: unreadable (try 1 of 2)
+2026-12-26 11:16:17,221 INFO requested: youtube_play
+2026-12-26 11:16:17,861 INFO open_website www.youtube.com: opened

@@ -50,7 +50,8 @@ SETTINGS_PAGES = {
 }
 ALLOWED_ACTIONS = ("find_file", "open_file", "network_diagnose",
                    "network_fix", "open_settings", "open_app", "open_website",
-                   "youtube_search", "google_search", "list_wifi")
+                   "youtube_search", "google_search", "list_wifi",
+                   "youtube_play")
 
 _TAG_AT_END = re.compile(r"\[ACTION:\s*(\w+)\s*(?:\|\s*([^\n]*?))?\s*\]\s*$", re.IGNORECASE)
 _ANY_TAG = re.compile(r"\[ACTION:[^\n]*\]", re.IGNORECASE)
@@ -86,6 +87,7 @@ _INTENT = {
     "open_app": r"open|launch|start|run",
     "open_website": r"open|go to|visit|take me",
     "youtube_search": r"youtube",
+    "youtube_play": r"youtube|play|watch|video",
     "google_search": r"google|search|look up",
     "list_wifi": r"wi-?fi|networks?",
 }

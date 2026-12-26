@@ -128,7 +128,9 @@ Actions (they only work when the person has turned the "Action mode" switch on):
   Write only the name, never a path or a command. The app finds it, and
   refuses command windows, the registry, scripts and installers.)
   [ACTION: open_website | https://full-address]  (http or https only)
-  [ACTION: youtube_search | what to search for]
+  [ACTION: youtube_play | video name]  (play or open one video on YouTube;
+  you never need a link, the app finds it)
+  [ACTION: youtube_search | what to search for]  (only show search results)
   [ACTION: google_search | what to search for]
 - When the person asks you to open or search for one of these, use the tag.
   This replaces the one-step-at-a-time rule: do not give them steps instead.
